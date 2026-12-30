@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velmora</title>
+<style>
+body { background:#071426; color:white; text-align:center; font-family:Arial; }
+h1 { color:#d4af37; }
+button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px; font-weight:bold; }
+</style>
+  </head>
+<body>
+<h1>Velmora</h1>
+<p>Made for Gen Z, with Gen Z</p>
+<button>Get Started</button>
+<p><input placeholder="🔍 Search" oninput="document.getElementById('users').style.display=this.value?'block':'none'"></p>
+<div id="users" style="display:none">
+<p>aniket</p>
+<p>rahul</p>
+<p>simran</p>
+  </div>
+  <h2>Create Account</h2>
+<input id="newuser" placeholder="Choose username">
+<button onclick="document.getElementById('users').style.display='block';document.getElementById('users').innerText+='\n'+document.getElementById('newuser').value">Create</button>
+  <h2>Messages</h2>
+<div id="chat"><p><b>rahul:</b> Hi Aniket 👋</p></div>
+<input id="msg" placeholder="Message...">
+<button onclick="document.getElementById('chat').innerText+='\naniket: '+document.getElementById('msg').value">Send</button>
+  <h2>Youth Adda</h2>
+<p>Study • Career • Skill • Earning</p>
+<button onclick="this.textContent='⏱ Focus: 25:00'">Start Focus</button>
+<h2>All India Community</h2>
+<p>Himachal • Punjab • Delhi • Mumbai • All India</p>
+<button onclick="this.textContent='✅ Joined'">Join Community</button>
+<h2>Creator Earnings</h2>
+<p>Balance: ₹0</p>
+<button onclick="this.textContent='✅ Earning On'">Start Earning</button>
+<h2>AI Editing</h2>
+<p>✨ Royal • 🌿 Fresh • 🔥 Bold</p>
+<button onclick="this.textContent='✨ Royal Applied'">Apply Royal</button>
+<h2>Notifications</h2>
+<div id="notify"></div>
+<button onclick="document.getElementById('notify').innerText+='\n❤️ '+(document.getElementById('newuser').value||'Someone')+' liked your post'">Test Like</button>
+<h2>Real Reach</h2>
+<p>🚀 New creators also get seen</p>
+<button onclick="this.textContent='🚀 Reach On'">Turn On Reach</button>
+<h2>Create Post</h2>
+<input id="caption" placeholder="Write a caption">
+<button onclick="document.getElementById('mypost').innerText='aniket '+document.getElementById('caption').value">Share Post</button>
+<div id="mypost"></div>
+<h2>Explore</h2>
+<p>📸 Photos &nbsp; 🎬 Reels &nbsp; 🎵 Music</p>
+<p>🏔️ Travel &nbsp; 💻 Coding &nbsp; 🏏 Cricket</p>
+<h2>Reels</h2>
+<p>▶️ My first reel</p>
+<button onclick="this.textContent='⏸ Playing...'">Play Reel</button>
+<button onclick="this.textContent='🔖 Saved'">Save</button>
+<button onclick="this.textContent='✅ Shared'">Share</button>
+<h2>Add Story</h2>
+<button onclick="this.textContent='🌍 Public Story Added'">Public Story</button>
+<button onclick="this.textContent='💚 Close Friends Story Added'">Close Friends Story</button>
+  <p><input id="mentionuser" placeholder="@ Mention username"></p>
+<button onclick="document.getElementById('mentionresult').textContent='@'+document.getElementById('mentionuser').value+' mentioned • Notification sent'">Add Mention</button>
+<p id="mentionresult"></p>
+<h2>Highlights</h2>
+<p>👑 Royal &nbsp; 🏔️ Travel &nbsp; 💻 Coding</p>
+<p>📝 Notes: Building my dream app 👑</p>
+<h2>Send Photo / Video</h2>
+<input type="file" accept="image/*,video/*">
+<button onclick="this.textContent='✅ Sent'">Send</button>
+<h2>Make Video</h2>
+<input type="file" accept="video/*" capture="environment">
+<button onclick="this.textContent='🎬 Video Ready'">Create Video</button>
+<h2>Live</h2>
+<button onclick="this.textContent='🔴 You are Live'">Go Live</button>
+<h2>Post Photo</h2>
+<input type="file" accept="image/*">
+<button onclick="this.textContent='✅ Photo Posted'">Post Photo</button>
+<h2>Live Location</h2>
+<button onclick="this.textContent='📍 Location Shared'">Share Live Location</button>
+<h2>Velmora AI</h2>
+<input id="aiq" placeholder="Ask Velmora AI">
+<button onclick="document.getElementById('aia').innerText='🤖 Velmora AI: I am here to help you!'">Ask</button>
+<div id="aia"></div>
+<h2>Secure Login</h2>
+<input type="password" placeholder="Enter password">
+<button onclick="this.textContent='📩 OTP Sent'">Send OTP</button>
+<input placeholder="Enter OTP">
+<button onclick="this.textContent='✅ Logged In'">Login</button>
+<h2>Calls</h2>
+<button onclick="this.textContent='📞 Calling...'">Voice Call</button>
+<button onclick="this.textContent='📹 Video Calling...'">Video Call</button>
+<h2>Group Chat</h2>
+<input id="group" placeholder="Group name">
+<button onclick="this.textContent='✅ Group Created'">Create Group</button>
+<h2>Broadcast Channel</h2>
+<button onclick="this.textContent='✅ Channel Created'">Create Channel</button>
+<h2>Add Music</h2>
+<input id="song" placeholder="Search song">
+<button onclick="this.textContent='🎵 Music Added'">Add Music</button>
+<h2>Filters</h2>
+<button onclick="this.textContent='👑 Royal Filter Applied'">Royal</button>
+<button onclick="this.textContent='🌿 Fresh Filter Applied'">Fresh</button>
+<button onclick="this.textContent='🔥 Bold Filter Applied'">Bold</button>
+<h2>Edit Profile</h2>
+<input id="bio" placeholder="Write your bio">
+<button onclick="this.textContent='✅ Profile Saved'">Save Profile</button>
+<h2>Settings</h2>
+<button onclick="this.textContent='🔒 Privacy Saved'">Privacy</button>
+<button onclick="this.textContent='🔔 Notifications On'">Notifications</button>
+<button onclick="this.textContent='🌙 Dark Mode On'">Dark Mode</button>
+<h2>Safety</h2>
+<button onclick="this.textContent='🚫 User Blocked'">Block User</button>
+<button onclick="this.textContent='✅ Report Sent'">Report</button>
+<h2>Archive</h2>
+<button onclick="this.textContent='📦 Post Archived'">Archive Post</button>
+<h2>Drafts</h2>
+<button onclick="this.textContent='📝 Draft Saved'">Save Draft</button>
+<h2>Account</h2>
+<button onclick="this.textContent='👋 Logged Out'">Log Out</button>
+<h2>Check Username</h2>
+<input id="checkuser" placeholder="Enter username">
+<button onclick="document.getElementById('userresult').textContent=document.getElementById('checkuser').value=='aniket12'?'❌ Username already taken':'✅ Username available'">Check</button>
+<p id="userresult"></p>
+<h2>Account Tools</h2>
+<button onclick="this.textContent='🔄 Account Switched'">Switch Account</button>
+<button onclick="this.textContent='📩 Reset Link Sent'">Forgot Password</button>
+<button onclick="this.textContent='🗑️ Delete Request Sent'">Delete Account</button>
+<h2>Post Tools</h2>
+<button onclick="this.textContent='🏷️ People Tagged'">Tag People</button>
+<button onclick="this.textContent='📍 Location Added'">Add Location</button>
+<button onclick="this.textContent='📌 Post Pinned'">Pin Post</button>
+<button onclick="this.textContent='🕐 Post Scheduled'">Schedule Post</button>
+<button onclick="this.textContent='🎬 Remix Created'">Remix</button>
+<h2>Story Tools</h2>
+<button onclick="this.textContent='📊 Poll Added'">Add Poll</button>
+<button onclick="this.textContent='❓ Question Added'">Add Question</button>
+<button onclick="this.textContent='🔗 Link Added'">Link Sticker</button>
+<button onclick="this.textContent='💬 Reply Sent'">Story Reply</button>
+<h2>Message Tools</h2>
+<button onclick="this.textContent='🎙️ Voice Note Sent'">Voice Note</button>
+<button onclick="this.textContent='❤️ Reaction Added'">Add Reaction</button>
+<button onclick="this.textContent='↩️ Message Unsent'">Unsend Message</button>
+<h2>Profile Tools</h2>
+<button onclick="this.textContent='📱 QR Code Ready'">Show QR Code</button>
+<button onclick="this.textContent='✔️ Verified Badge On'">Verified Badge</button>
+<button onclick="this.textContent='📈 Insights Open'">View Insights</button>
+<h2>Safety Tools</h2>
+<button onclick="this.textContent='🔇 User Muted'">Mute User</button>
+<button onclick="this.textContent='🛡️ User Restricted'">Restrict User</button>
+<button onclick="this.textContent='🙈 Story Hidden'">Hide Story</button>
+<h2>Post Extra</h2>
+<button onclick="this.textContent='🖼️ Multiple Photos Added'">Multiple Photos</button>
+<button onclick="this.textContent='🤝 Collab Request Sent'">Collab Post</button>
+<button onclick="this.textContent='🔖 Collection Open'">Saved Collection</button>
+<button onclick="this.textContent='❤️ Liked Posts Open'">Liked Posts</button>
+<h2>Story Extra</h2>
+<button onclick="this.textContent='👀 Viewers Open'">Story Viewers</button>
+<button onclick="this.textContent='📦 Story Archive Open'">Story Archive</button>
+<button onclick="this.textContent='💚 Close Friends Saved'">Close Friends List</button>
+<h2>Profile Extra</h2>
+<button onclick="this.textContent='👥 Followers Open'">Followers List</button>
+<button onclick="this.textContent='👥 Following Open'">Following List</button>
+<button onclick="this.textContent='✨ Suggested Users Open'">Suggested Users</button>
+<h2>Message Extra</h2>
+<button onclick="this.textContent='🌫️ Vanish Mode On'">Vanish Mode</button>
+<button onclick="this.textContent='👁️ View Once Sent'">View Once Photo</button>
+<button onclick="this.textContent='📌 Chat Pinned'">Pin Chat</button>
+<h2>Creator Extra</h2>
+<button onclick="this.textContent='🚀 Post Boosted'">Boost Post</button>
+<button onclick="this.textContent='🛍️ Shop Open'">Open Shop</button>
+<button onclick="this.textContent='👑 Subscription On'">Subscription</button>
+<button onclick="this.textContent='🎁 Gift Sent'">Send Gift</button>
+<h2>Account Extra</h2>
+<button onclick="this.textContent='🔐 Two-Factor On'">Two-Factor Security</button>
+<button onclick="this.textContent='📱 Login Activity Open'">Login Activity</button>
+<button onclick="this.textContent='⬇️ Data Download Started'">Download My Data</button>
+<button onclick="this.textContent='⏸️ Account Deactivated'">Deactivate Account</button>
+<h2>Comment Tools</h2>
+<button onclick="this.textContent='📌 Comment Pinned'">Pin Comment</button>
+<button onclick="this.textContent='🙈 Comment Hidden'">Hide Comment</button>
+<button onclick="this.textContent='⚙️ Comment Controls Open'">Comment Controls</button>
+<h2>Reel Extra</h2>
+<button onclick="this.textContent='💬 Captions On'">Captions</button>
+<button onclick="this.textContent='🌍 Translation On'">Translation</button>
+<h2>Exam Syllabus</h2>
+<p>Full syllabus for every entrance exam</p>
+<button onclick="this.textContent='🩺 NEET Syllabus Open'">NEET</button>
+<button onclick="this.textContent='⚙️ JEE Main Syllabus Open'">JEE Main</button>
+<button onclick="this.textContent='🚀 JEE Advanced Syllabus Open'">JEE Advanced</button>
+<button onclick="this.textContent='🏛️ UPSC Syllabus Open'">UPSC</button>
+<button onclick="this.textContent='📚 All Entrance Exams Open'">All Entrance Exams</button>
+<h2>School Study</h2>
+<p>Class 9 to 12 • NCERT • CBSE • All State Boards</p>
+<button onclick="this.textContent='📘 Class 9 Syllabus Open'">Class 9</button>
+<button onclick="this.textContent='📗 Class 10 Syllabus Open'">Class 10</button>
+<button onclick="this.textContent='📙 Class 11 Syllabus Open'">Class 11</button>
+<button onclick="this.textContent='📕 Class 12 Syllabus Open'">Class 12</button>
+<button onclick="this.textContent='📝 Model Papers Open'">Model Question Papers</button>
+<button onclick="this.textContent='🇮🇳 All State Board Papers Open'">State Board Sample Papers</button>
+<div style="display:flex;gap:14px;justify-content:center;margin-top:30px">
+  <div style="width:64px;height:64px;border:3px solid #d4af37;border-radius:50%;line-height:64px">You</div>
+  <div style="width:64px;height:64px;border:3px solid #d4af37;border-radius:50%;line-height:64px">A</div>
+  <div style="width:64px;height:64px;border:3px solid #d4af37;border-radius:50%;line-height:64px">R</div>
+  <div style="width:64px;height:64px;border:3px solid #d4af37;border-radius:50%;line-height:64px">S</div>
+</div>
+<div style="background:#0d2138;margin:24px;border-radius:16px;padding:16px;text-align:left">
+  <b>aniket</b>
+  <div style="background:#d4af37;color:#071426;height:220px;border-radius:12px;margin:12px 0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold">Velmora</div>
+  <div><span onclick="this.textContent='❤️'">♡</span> &nbsp; 💬 &nbsp; ↗</div>
+  <p><b>aniket</b> My first post on Velmora</p>
+  <input id="comment" placeholder="Add a comment">
+<button onclick="document.getElementById('comments').innerText+='\naniket: '+document.getElementById('comment').value">Post</button>
+<div id="comments"></div>
+</div>
+<div style="position:fixed;bottom:0;left:0;right:0;background:#0d2138;padding:16px;display:flex;justify-content:space-around;font-size:24px">
+ <span onclick="document.getElementById('screen').textContent='🏠 Home Screen';document.getElementById('screencontent').textContent='📸 Stories and posts will appear here';document.getElementById('homescreen').style.display='block';document.getElementById('reelsscreen').style.display='none';document.getElementById('profilescreen').style.display='none';document.getElementById('messagesscreen').style.display='none';document.getElementById('explorescreen').style.display='none';document.getElementById('createscreen').style.display='none';document.getElementById('notificationscreen').style.display='none'">⌂</span>
+<span onclick="document.getElementById('screen').textContent='🔍 Explore Screen';document.getElementById('screencontent').textContent='🔍 Discover photos, reels and people';document.getElementById('explorescreen').style.display='block';document.getElementById('homescreen').style.display='none';document.getElementById('reelsscreen').style.display='none';document.getElementById('profilescreen').style.display='none';document.getElementById('messagesscreen').style.display='none';document.getElementById('createscreen').style.display='none';document.getElementById('notificationscreen').style.display='none'">⌕</span>
+<span onclick="document.getElementById('screen').textContent='➕ Create Screen';document.getElementById('screencontent').textContent='➕ Create a post, reel or story';document.getElementById('createscreen').style.display='block';document.getElementById('homescreen').style.display='none';document.getElementById('reelsscreen').style.display='none';document.getElementById('profilescreen').style.display='none';document.getElementById('messagesscreen').style.display='none';document.getElementById('explorescreen').style.display='none';document.getElementById('notificationscreen').style.display='none'">＋</span>
+  <span onclick="document.getElementById('screen').textContent='🎬 Reels Screen';document.getElementById('screencontent').textContent='🎬 Watch reels here';document.getElementById('reelsscreen').style.display='block';document.getElementById('homescreen').style.display='none';document.getElementById('profilescreen').style.display='none';document.getElementById('messagesscreen').style.display='none';document.getElementById('explorescreen').style.display='none';document.getElementById('createscreen').style.display='none';document.getElementById('notificationscreen').style.display='none'">▶</span>
+<span onclick="document.getElementById('screen').textContent='👑 Profile Screen';document.getElementById('screencontent').textContent='👑 aniket • Building Velmora';document.getElementById('profilescreen').style.display='block';document.getElementById('homescreen').style.display='none';document.getElementById('reelsscreen').style.display='none';document.getElementById('messagesscreen').style.display='none';document.getElementById('explorescreen').style.display='none';document.getElementById('createscreen').style.display='none';document.getElementById('notificationscreen').style.display='none'">●</span>
+</div>
+<div style="margin:24px;padding-bottom:90px">
+  <div style="width:90px;height:90px;border:3px solid #d4af37;border-radius:50%;line-height:90px;margin:auto;font-size:32px">A</div>
+  <h2>aniket</h2>
+  <p>Building Velmora 👑</p>
+  <button onclick="this.textContent='Following'">Follow</button>
+  <button onclick="this.textContent=this.textContent=='🔓 Public account'?'🔒 Private account':'🔓 Public account'">🔓 Public account</button>
+  <div id="request">
+<p><b>rahul</b> requested to follow you</p>
+<button onclick="document.getElementById('request').innerText='✅ rahul is now following you'">Accept</button>
+<button onclick="document.getElementById('request').innerHTML=''">Delete</button>
+</div>
+  <div style="display:flex;justify-content:space-around">
+    <div><b>1</b><br>Posts</div>
+    <div><b>0</b><br>Followers</div>
+    <div><b>0</b><br>Following</div>
+  </div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:16px">
+<b style="color:#d4af37;font-size:24px">Velmora 👑</b>
+<span style="font-size:24px"><span onclick="document.getElementById('screen').textContent='🔔 Notifications Screen';document.getElementById('screencontent').textContent='🔔 Your notifications will appear here';document.getElementById('notificationscreen').style.display='block';document.getElementById('homescreen').style.display='none';document.getElementById('reelsscreen').style.display='none';document.getElementById('profilescreen').style.display='none';document.getElementById('messagesscreen').style.display='none';document.getElementById('explorescreen').style.display='none';document.getElementById('createscreen').style.display='none'">🔔</span> &nbsp; <span onclick="document.getElementById('screen').textContent='💬 Messages Screen';document.getElementById('screencontent').textContent='💬 Your chats will appear here';document.getElementById('messagesscreen').style.display='block';document.getElementById('notificationscreen').style.display='none';document.getElementById('homescreen').style.display='none';document.getElementById('reelsscreen').style.display='none';document.getElementById('profilescreen').style.display='none';document.getElementById('explorescreen').style.display='none';document.getElementById('createscreen').style.display='none'">💬</span></span>
+</div>
+<h2 id="screen">🏠 Home Screen</h2>
+<p id="screencontent">Welcome to Velmora 👑</p>
+<div id="homescreen">
+<h3>Stories</h3>
+<p>⭕ You &nbsp; ⭕ A &nbsp; ⭕ R &nbsp; ⭕ S</p>
+<h3>Posts</h3>
+<p>📸 aniket — My first post on Velmora</p>
+</div>
+<div id="reelsscreen" style="display:none">
+<h3>Reels</h3>
+<p>🎬 My first reel</p>
+<button onclick="this.textContent='▶ Playing...'">Play Reel</button>
+</div>
+<div id="profilescreen" style="display:none">
+<h3>👑 aniket</h3>
+<p>Building Velmora 👑</p>
+<p><b>1</b> Posts &nbsp; <b>0</b> Followers &nbsp; <b>0</b> Following</p>
+</div>
+<div id="messagesscreen" style="display:none">
+<h3>Messages</h3>
+<p>💬 rahul — Hi Aniket 👋</p>
+<input id="newmsg" placeholder="Type a message">
+<button onclick="document.getElementById('chatbox').innerText+='\naniket: '+document.getElementById('newmsg').value">Send</button>
+<div id="chatbox"></div>
+  </div>
+  <div id="explorescreen" style="display:none">
+<h3>🔍 Explore</h3>
+<input placeholder="Search people">
+<p>📸 Photos &nbsp; 🎬 Reels &nbsp; 🎵 Music</p>
+<p>✈️ Travel &nbsp; 💻 Coding &nbsp; 🏏 Cricket</p>    
+</div>
+<div id="createscreen" style="display:none">
+<h3>➕ Create</h3>
+<button>📸 Post</button>
+<button>🎬 Reel</button>
+<button>⭕ Story</button>
+<button>🔴 Live</button>
+</div>
+<div id="notificationscreen" style="display:none">
+<h3>🔔 Notifications</h3>
+<p>❤️ Someone liked your post</p>
+<p>👤 Someone started following you</p>
+</div>
+<div style="height:150px"></div>
+</body>
+</html>
