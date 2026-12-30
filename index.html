@@ -57,7 +57,8 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
 <button onclick="this.textContent='🚀 Reach On'">Turn On Reach</button>
 <h2>Create Post</h2>
 <input id="caption" placeholder="Write a caption">
-<button onclick="document.getElementById('mypost').innerText='aniket '+document.getElementById('caption').value">Share Post</button>
+  <button onclick="createPost()">Share Post</button>
+<p id="postresult"></p>
 <div id="mypost"></div>
 <h2>Explore</h2>
 <p>📸 Photos &nbsp; 🎬 Reels &nbsp; 🎵 Music</p>
@@ -392,6 +393,28 @@ return;
 }
 result.textContent = 'Welcome back, @' + username + ' 👑';
 }
+   async function createPost() {
+const result = document.getElementById('postresult');
+const caption = document.getElementById('caption').value.trim();
+if (!caption) {
+result.innerText = 'Write a caption first.';
+return;
+}
+result.innerText = 'Sharing your post...';
+const { data: { user } } = await velmoraDb.auth.getUser();
+if (!user) {
+result.innerText = 'Please log in first.';
+return;
+}
+const { error } = await velmoraDb.from('posts').insert({ user_id: user.id, caption: caption });
+if (error) {
+result.innerText = error.message;
+return;
+}
+result.innerText = 'Post shared ✅';
+document.getElementById('mypost').innerText = '@' + (user.user_metadata.username || 'you') + ' ' + caption;
+document.getElementById('caption').value = '';
+} 
 </script>
 </body>
 </html>
