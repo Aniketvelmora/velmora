@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Velmora</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body { background:#071426; color:white; text-align:center; font-family:Arial; }
 h1 { color:#d4af37; }
@@ -12,6 +13,7 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
   </head>
 <body>
 <h1>Velmora</h1>
+  <p id="dbstatus">Connecting to database...</p>
 <p>Made for Gen Z, with Gen Z</p>
 <button>Get Started</button>
 <p><input placeholder="🔍 Search" oninput="document.getElementById('users').style.display=this.value?'block':'none'"></p>
@@ -22,7 +24,15 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
   </div>
   <h2>Create Account</h2>
 <input id="newuser" placeholder="Choose username">
-<button onclick="document.getElementById('users').style.display='block';document.getElementById('users').innerText+='\n'+document.getElementById('newuser').value">Create</button>
+<p><input id="newemail" type="email" placeholder="Email"></p>
+<p><input id="newpassword" type="password" placeholder="Create password"></p>
+<p id="signupresult"></p>
+<button onclick="createAccount()">Create Account</button>
+  <h2>Login</h2>
+<p><input id="loginemail" type="email" placeholder="Email"></p>
+<p><input id="loginpassword" type="password" placeholder="Password"></p>
+<p id="loginresult"></p>
+<button onclick="loginAccount()">Login</button>
   <h2>Messages</h2>
 <div id="chat"><p><b>rahul:</b> Hi Aniket 👋</p></div>
 <input id="msg" placeholder="Message...">
@@ -286,5 +296,102 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
 <p>👤 Someone started following you</p>
 </div>
 <div style="height:150px"></div>
+  <script>
+const velmoraDb = window.supabase.createClient(
+'https://yyqqyagpwfjqhmxjgeou.supabase.co',
+'sb_publishable_gNfuvEOhioYwyXxoCyZM1w_PQzLLGbZ'
+);
+velmoraDb.from('profiles').select('username').limit(1).then(function(result){
+document.getElementById('dbstatus').textContent = result.error ? 'Database error: ' + result.error.message : 'Database Connected ✅';
+});
+  async function createAccount() {
+const username = document.getElementById('newuser').value.trim().toLowerCase();
+const email = document.getElementById('newemail').value.trim().toLowerCase();
+const password = document.getElementById('newpassword').value;
+const result = document.getElementById('signupresult');
+if (!/^[a-z0-9_.]{3,30}$/.test(username)) {
+result.textContent = 'Username must be 3-30 letters, numbers, dot or underscore.';
+return;
+}
+if (!email.includes('@')) {
+result.textContent = 'Please enter a valid email.';
+return;
+}
+if (!(password.length > 5)) {
+result.textContent = 'Password must be at least 6 characters.';
+return;
+}
+result.textContent = 'Creating your account...';
+const existing = await velmoraDb.from('profiles').select('username').eq('username', username).maybeSingle();
+if (existing.data) {
+result.textContent = 'Username already taken. Try another one.';
+return;
+}
+const signup = await velmoraDb.auth.signUp({
+email: email,
+password: password,
+options: { data: { username: username } }
+});
+if (signup.error) {
+result.textContent = signup.error.message;
+return;
+}
+if (!signup.data.session) {
+result.textContent = 'Account created. Please confirm your email, then log in.';
+return;
+}
+const profile = await velmoraDb.from('profiles').insert({
+id: signup.data.user.id,
+username: username,
+display_name: username
+});
+if (profile.error) {
+result.textContent = 'Account created, but username could not save: ' + profile.error.message;
+return;
+}
+result.textContent = 'Welcome to Velmora, @' + username + ' 🎉';
+}  
+    async function loginAccount() {
+const email = document.getElementById('loginemail').value.trim().toLowerCase();
+const password = document.getElementById('loginpassword').value;
+const result = document.getElementById('loginresult');
+if (!(email.includes('@')) || !(password)) {
+result.textContent = 'Enter your email and password.';
+return;
+}
+result.textContent = 'Logging in...';
+const login = await velmoraDb.auth.signInWithPassword({
+email: email,
+password: password
+});
+if (login.error) {
+result.textContent = login.error.message;
+return;
+}
+const user = login.data.user;
+const username = user.user_metadata.username;
+if (!(username)) {
+result.textContent = 'Login done, but username is missing.';
+return;
+}
+const found = await velmoraDb.from('profiles').select('username').eq('id', user.id).maybeSingle();
+if (found.error) {
+result.textContent = found.error.message;
+return;
+}
+if (!(found.data)) {
+const saved = await velmoraDb.from('profiles').insert({
+id: user.id,
+username: username,
+display_name: username
+});
+if (saved.error) {
+result.textContent = saved.error.message;
+return;
+}
+}
+result.textContent = 'Welcome back, @' + username + ' 👑';
+}
+</script>
 </body>
 </html>
