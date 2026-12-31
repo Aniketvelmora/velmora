@@ -66,8 +66,14 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
 <h2>Create Post</h2>
 <input id="caption" placeholder="Write a caption">
   <p><input id="postphoto" type="file" accept="image/*" onchange="previewPostPhoto()"></p>
-<p><img id="photopreview" style="display:none;width:100%;max-width:400px;border-radius:16px"></p>
-  <button onclick="createPost()">Share Post</button>
+<p><img id="photopreview" style="display:none;width:100%;max-width:400px;border-radius:16px"></p> 
+ <p>Photo Size</p>
+<p>
+<button onclick="setPostSize('original')">Original</button>
+<button onclick="setPostSize('square')">Square</button>
+<button onclick="setPostSize('portrait')">Portrait</button>
+<button onclick="setPostSize('landscape')">Landscape</button>
+</p> <button onclick="createPost()">Share Post</button>
 <p id="postresult"></p>
 <div id="mypost"></div>
   <h2>Feed</h2>
@@ -447,22 +453,43 @@ loadFeed();
  async function loadFeed() {
 const feed = document.getElementById('feed');
  const { data: userData } = await velmoraDb.auth.getUser();
-const currentUser = userData.user;  
+const currentUser = userData.user; 
+   let acceptedIds = [];
+if (currentUser) {
+const { data: followData } = await velmoraDb
+.from('follows')
+.select('following_id')
+.eq('follower_id', currentUser.id)
+.eq('status', 'accepted');
+acceptedIds = (followData || []).map(function(row) {
+return row.following_id;
+});
+}
 const { data, error } = await velmoraDb
 .from('posts')
-.select('id, user_id, caption, image_url, created_at, profiles!posts_user_id_fkey(username), post_likes!post_likes_post_id_fkey(user_id), post_comments!post_comments_post_id_fkey(id, body, user_id,created_at, profiles!post_comments_user_id_fkey(username)), saved_posts!saved_posts_post_id_fkey(user_id)')
+.select('id, user_id, caption, image_url, created_at, profiles!posts_user_id_fkey(username, is_private), post_likes!post_likes_post_id_fkey(user_id), post_comments!post_comments_post_id_fkey(id, body, user_id,created_at, profiles!post_comments_user_id_fkey(username)), saved_posts!saved_posts_post_id_fkey(user_id)')
 .order('created_at', { ascending: false })
 .limit(20);
 if (error) {
 feed.textContent = 'Posts could not load.';
 return;
 }
-if (!data || data.length === 0) {
+   const visibleData = (data || []).filter(function(post) {
+if (!post.profiles || !post.profiles.is_private) {
+return true;
+}
+if (!currentUser) {
+return false;
+}
+return post.user_id === currentUser.id ||
+acceptedIds.includes(post.user_id);
+});
+if (visibleData .length === 0) {
 feed.textContent = 'No posts yet.';
 return;
 }
 feed.textContent = '';
-data.forEach(function(post) {
+visibleData.forEach(function(post) {
 const item = document.createElement('div');
 const username = post.profiles ? post.profiles.username : 'velmora';
 const heading = document.createElement('p');
@@ -650,7 +677,26 @@ feed.appendChild(item);
 });
 }
 loadFeed(); 
-    function previewPostPhoto() {
+   let selectedPostSize = 'original';
+function setPostSize(size) {
+selectedPostSize = size;
+const preview = document.getElementById('photopreview');
+preview.style.objectFit = 'cover';
+if (size === 'original') {
+preview.style.aspectRatio = 'auto';
+preview.style.height = 'auto';
+preview.style.objectFit = 'contain';
+}
+if (size === 'square') {
+preview.style.aspectRatio = '1 / 1';
+}
+if (size === 'portrait') {
+preview.style.aspectRatio = '4 / 5';
+}
+if (size === 'landscape') {
+preview.style.aspectRatio = '16 / 9';
+}
+} function previewPostPhoto() {
 const file = document.getElementById('postphoto').files[0];
 const preview = document.getElementById('photopreview');
 if (!file) {
