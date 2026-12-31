@@ -16,12 +16,18 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
   <p id="dbstatus">Connecting to database...</p>
 <p>Made for Gen Z, with Gen Z</p>
 <button>Get Started</button>
-<p><input placeholder="🔍 Search" oninput="document.getElementById('users').style.display=this.value?'block':'none'"></p>
-<div id="users" style="display:none">
-<p>aniket</p>
-<p>rahul</p>
-<p>simran</p>
-  </div>
+<p><input id="usersearch" placeholder="🔍 Search users" oninput="searchUsers()"></p>
+<div id="searchresults"></div>
+  <div id="profileview"></div>
+  <div id="followrequests"></div>
+  <div id="accountprivacy"></div>
+ <div id="editprofile"></div> 
+  <div id="savedposts"></div>
+  <div id="chatview"></div>
+  <div id="chatlist"></div>
+  <div id="realnotifications"></div>
+  <div id="followlist"></div>
+  <div id="suggestedusers"></div>
   <h2>Create Account</h2>
 <input id="newuser" placeholder="Choose username">
 <p><input id="newemail" type="email" placeholder="Email"></p>
@@ -36,7 +42,7 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
  <p><button onclick="logoutAccount()">Log Out</button></p>
 <p id="logoutresult"></p> 
   <h2>Messages</h2>
-<div id="chat"><p><b>rahul:</b> Hi Aniket 👋</p></div>
+<div id="chat"></div>
 <input id="msg" placeholder="Message...">
 <button onclick="document.getElementById('chat').innerText+='\naniket: '+document.getElementById('msg').value">Send</button>
   <h2>Youth Adda</h2>
@@ -279,7 +285,7 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
 </div>
 <div id="messagesscreen" style="display:none">
 <h3>Messages</h3>
-<p>💬 rahul — Hi Aniket 👋</p>
+
 <input id="newmsg" placeholder="Type a message">
 <button onclick="document.getElementById('chatbox').innerText+='\naniket: '+document.getElementById('newmsg').value">Send</button>
 <div id="chatbox"></div>
@@ -444,7 +450,7 @@ const feed = document.getElementById('feed');
 const currentUser = userData.user;  
 const { data, error } = await velmoraDb
 .from('posts')
-.select('id, caption, image_url, created_at, profiles!posts_user_id_fkey(username), post_likes!post_likes_post_id_fkey(user_id), post_comments!post_comments_post_id_fkey(id, body, created_at, profiles!post_comments_user_id_fkey(username))')
+.select('id, user_id, caption, image_url, created_at, profiles!posts_user_id_fkey(username), post_likes!post_likes_post_id_fkey(user_id), post_comments!post_comments_post_id_fkey(id, body, user_id,created_at, profiles!post_comments_user_id_fkey(username)), saved_posts!saved_posts_post_id_fkey(user_id)')
 .order('created_at', { ascending: false })
 .limit(20);
 if (error) {
@@ -508,6 +514,81 @@ return;
 await loadFeed();
 };
 item.appendChild(likeButton);
+  const saved = currentUser && (post.saved_posts || []).some(function(save) {
+return save.user_id === currentUser.id;
+});
+const saveButton = document.createElement('button');
+saveButton.textContent = saved ? '🔖 Saved' : '🔖 Save';
+saveButton.onclick = async function() {
+if (!currentUser) {
+alert('Please log in first.');
+return;
+}
+saveButton.disabled = true;
+let saveResult;
+if (saved) {
+saveResult = await velmoraDb
+.from('saved_posts')
+.delete()
+.eq('post_id', post.id)
+.eq('user_id', currentUser.id);
+} else {
+saveResult = await velmoraDb
+.from('saved_posts')
+.insert({ post_id: post.id, user_id: currentUser.id });
+}
+if (saveResult.error) {
+alert(saveResult.error.message);
+saveButton.disabled = false;
+return;
+}
+await loadFeed();
+};
+item.appendChild(saveButton);
+  if (currentUser && post.user_id === currentUser.id) {
+const deleteButton = document.createElement('button');
+deleteButton.textContent = '🗑️ Delete Post';
+deleteButton.onclick = async function() {
+if (!confirm('Delete this post?')) return;
+deleteButton.disabled = true;
+const deleteResult = await velmoraDb
+.from('posts')
+.delete()
+.eq('id', post.id)
+.eq('user_id', currentUser.id);
+if (deleteResult.error) {
+alert(deleteResult.error.message);
+deleteButton.disabled = false;
+return;
+}
+await loadFeed();
+await loadSavedPosts();
+};
+item.appendChild(deleteButton);
+}
+ if (currentUser && post.user_id === currentUser.id) {
+const editButton = document.createElement('button');
+editButton.textContent = '✏️ Edit Caption';
+editButton.onclick = async function() {
+const newCaption = prompt('Edit caption', post.caption || '');
+if (newCaption === null) return;
+const cleanCaption = newCaption.trim().slice(0, 2200);
+editButton.disabled = true;
+const editResult = await velmoraDb
+.from('posts')
+.update({ caption: cleanCaption })
+.eq('id', post.id)
+.eq('user_id', currentUser.id);
+if (editResult.error) {
+alert(editResult.error.message);
+editButton.disabled = false;
+return;
+}
+await loadFeed();
+await loadSavedPosts();
+};
+item.appendChild(editButton);
+} 
  const comments = (post.post_comments || []).slice().sort(function(a, b) {
 return new Date(a.created_at) - new Date(b.created_at);
 });
@@ -516,6 +597,26 @@ const commentText = document.createElement('p');
 const commentName = comment.profiles && comment.profiles.username ? comment.profiles.username : 'velmora';
 commentText.textContent = '@' + commentName + ' ' + comment.body;
 item.appendChild(commentText);
+ if (currentUser && comment.user_id === currentUser.id) {
+const deleteCommentButton = document.createElement('button');
+deleteCommentButton.textContent = '🗑️ Delete Comment';
+deleteCommentButton.onclick = async function() {
+if (!confirm('Delete this comment?')) return;
+deleteCommentButton.disabled = true;
+const result = await velmoraDb
+.from('post_comments')
+.delete()
+.eq('id', comment.id)
+.eq('user_id', currentUser.id);
+if (result.error) {
+alert(result.error.message);
+deleteCommentButton.disabled = false;
+return;
+}
+await loadFeed();
+};
+item.appendChild(deleteCommentButton);
+} 
 });
 const commentInput = document.createElement('input');
 commentInput.placeholder = 'Add a comment';
@@ -572,6 +673,760 @@ document.getElementById('loginresult').textContent = '';
 resultBox.textContent = 'Logged out ✅';
 await loadFeed();
 } 
+  let latestSearch = 0;  
+  async function searchUsers() {
+    const mySearch = ++latestSearch;
+const box = document.getElementById('searchresults');
+const text = document.getElementById('usersearch').value.trim().toLowerCase().replace(/[%_\\]/g, '');
+box.innerHTML = '';
+if (!text) return;
+const { data, error } = await velmoraDb.from('profiles').select('id, username, display_name, avatar_url, is_private').ilike('username', '%' + text + '%').order('username').limit(20);
+   if (mySearch !== latestSearch) return;
+box.innerHTML = ''; 
+if (error) {
+box.textContent = 'Search could not load.';
+return;
+}
+if (!data.length) {
+box.textContent = 'No users found.';
+return;
+}
+data.forEach(function(user) {
+const item = document.createElement('p');
+const button = document.createElement('button');
+button.textContent = '@' + user.username;
+button.onclick = function() {
+openProfile(user);
+};
+item.appendChild(button);
+const name = document.createElement('span');
+name.textContent = ' ' + (user.display_name || user.username) + (user.is_private ? ' 🔒' : '');
+item.appendChild(name);
+box.appendChild(item);
+});
+}  
+  async function openProfile(user) {
+const box = document.getElementById('profileview');
+box.innerHTML = '';
+const loading = document.createElement('p');
+loading.textContent = 'Loading profile...';
+box.appendChild(loading);
+box.scrollIntoView({ behavior: 'smooth' });
+
+const { data: profile, error } = await velmoraDb
+.from('profiles')
+.select('id, username, display_name, bio, avatar_url, is_private')
+.eq('id', user.id)
+.single();
+
+box.innerHTML = '';
+if (error || !profile) {
+const message = document.createElement('p');
+message.textContent = 'Profile could not load.';
+box.appendChild(message);
+return;
+}
+
+const closeButton = document.createElement('button');
+closeButton.textContent = '✕ Close';
+closeButton.onclick = function() {
+box.innerHTML = '';
+};
+box.appendChild(closeButton);
+
+if (profile.avatar_url) {
+const avatar = document.createElement('img');
+avatar.src = profile.avatar_url;
+avatar.alt = profile.username;
+avatar.style.width = '90px';
+avatar.style.height = '90px';
+avatar.style.objectFit = 'cover';
+avatar.style.borderRadius = '50%';
+box.appendChild(avatar);
+} else {
+const avatar = document.createElement('h2');
+avatar.textContent = profile.username.charAt(0).toUpperCase();
+box.appendChild(avatar);
+}
+
+const username = document.createElement('h2');
+username.textContent = '@' + profile.username;
+box.appendChild(username);
+
+const displayName = document.createElement('p');
+displayName.textContent = profile.display_name || profile.username;
+box.appendChild(displayName);
+
+if (profile.bio) {
+const bio = document.createElement('p');
+bio.textContent = profile.bio;
+box.appendChild(bio);
+}
+
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+const isOwnProfile = currentUser && currentUser.id === profile.id;
+let followStatus = '';
+
+const { data: followers } = await velmoraDb
+.from('follows')
+.select('follower_id')
+.eq('following_id', profile.id)
+.eq('status', 'accepted');
+
+const { data: following } = await velmoraDb
+.from('follows')
+.select('following_id')
+.eq('follower_id', profile.id)
+.eq('status', 'accepted');
+
+const followersButton = document.createElement('button');
+followersButton.textContent = (followers ? followers.length : 0) + ' Followers';
+followersButton.onclick = function() { showFollowList(profile, 'followers'); };
+box.appendChild(followersButton);
+const followingButton = document.createElement('button');
+followingButton.textContent = (following ? following.length : 0) + ' Following';
+followingButton.onclick = function() { showFollowList(profile, 'following'); };
+box.appendChild(followingButton);
+
+if (currentUser && !isOwnProfile) {
+const { data: relationship } = await velmoraDb
+.from('follows')
+.select('status')
+.eq('follower_id', currentUser.id)
+.eq('following_id', profile.id)
+.maybeSingle();
+
+followStatus = relationship ? relationship.status : '';
+
+const followButton = document.createElement('button');
+followButton.textContent =
+followStatus === 'accepted' ? 'Following' :
+followStatus === 'pending' ? 'Requested' : 'Follow';
+
+const followMessage = document.createElement('p');
+
+followButton.onclick = async function() {
+followButton.disabled = true;
+followMessage.textContent = 'Please wait...';
+
+let result;
+if (followStatus) {
+result = await velmoraDb
+.from('follows')
+.delete()
+.eq('follower_id', currentUser.id)
+.eq('following_id', profile.id);
+} else {
+result = await velmoraDb
+.from('follows')
+.insert({
+follower_id: currentUser.id,
+following_id: profile.id,
+status: profile.is_private ? 'pending' : 'accepted'
+});
+}
+
+if (result.error) {
+followMessage.textContent = 'Follow could not update. Try again.';
+followButton.disabled = false;
+return;
+}
+
+openProfile(profile);
+};
+
+box.appendChild(followButton);
+box.appendChild(followMessage);
+  const messageButton = document.createElement('button');
+messageButton.textContent = '💬 Message';
+messageButton.onclick = function() {
+openChat(profile);
+};
+box.appendChild(messageButton);
+}
+if (profile.is_private && !isOwnProfile && followStatus !== 'accepted') {
+const privateMessage = document.createElement('p');
+privateMessage.textContent = '🔒 This account is private.';
+box.appendChild(privateMessage);
+return;
+}
+
+const { data: posts, error: postsError } = await velmoraDb
+.from('posts')
+.select('id, caption, image_url, created_at')
+.eq('user_id', profile.id)
+.order('created_at', { ascending: false })
+.limit(30);
+
+if (postsError) {
+const message = document.createElement('p');
+message.textContent = 'Posts could not load.';
+box.appendChild(message);
+return;
+}
+
+const postCount = document.createElement('p');
+postCount.textContent = posts.length + ' Posts';
+box.appendChild(postCount);
+
+if (!posts.length) {
+const message = document.createElement('p');
+message.textContent = 'No posts yet.';
+box.appendChild(message);
+return;
+}
+
+posts.forEach(function(post) {
+const item = document.createElement('div');
+if (post.image_url) {
+const image = document.createElement('img');
+image.src = post.image_url;
+image.alt = 'Post photo';
+image.style.width = '100%';
+image.style.maxWidth = '420px';
+image.style.borderRadius = '16px';
+item.appendChild(image);
+}
+if (post.caption) {
+const caption = document.createElement('p');
+caption.textContent = post.caption;
+item.appendChild(caption);
+}
+box.appendChild(item);
+});
+} 
+  async function loadFollowRequests() {
+const box = document.getElementById('followrequests');
+box.innerHTML = '';
+
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) return;
+
+const heading = document.createElement('h2');
+heading.textContent = 'Follow Requests';
+box.appendChild(heading);
+
+const { data, error } = await velmoraDb
+.from('follows')
+.select('follower_id, created_at, profiles!follows_follower_id_fkey(username, display_name)')
+.eq('following_id', currentUser.id)
+.eq('status', 'pending')
+.order('created_at', { ascending: false });
+
+if (error) {
+const message = document.createElement('p');
+message.textContent = 'Follow requests could not load.';
+box.appendChild(message);
+return;
+}
+
+if (!data || data.length === 0) {
+const message = document.createElement('p');
+message.textContent = 'No follow requests.';
+box.appendChild(message);
+return;
+}
+
+data.forEach(function(request) {
+const item = document.createElement('div');
+
+const name = document.createElement('p');
+name.textContent = '@' + request.profiles.username + ' requested to follow you';
+item.appendChild(name);
+
+const acceptButton = document.createElement('button');
+acceptButton.textContent = 'Accept';
+acceptButton.onclick = async function() {
+acceptButton.disabled = true;
+const { error } = await velmoraDb
+.from('follows')
+.update({ status: 'accepted' })
+.eq('follower_id', request.follower_id)
+.eq('following_id', currentUser.id);
+if (!error) loadFollowRequests();
+else acceptButton.disabled = false;
+};
+item.appendChild(acceptButton);
+
+const deleteButton = document.createElement('button');
+deleteButton.textContent = 'Delete';
+deleteButton.onclick = async function() {
+deleteButton.disabled = true;
+const { error } = await velmoraDb
+.from('follows')
+.delete()
+.eq('follower_id', request.follower_id)
+.eq('following_id', currentUser.id);
+if (!error) loadFollowRequests();
+else deleteButton.disabled = false;
+};
+item.appendChild(deleteButton);
+
+box.appendChild(item);
+});
+}
+
+loadFollowRequests();  
+   async function loadAccountPrivacy() {
+const box = document.getElementById('accountprivacy');
+box.innerHTML = '';
+
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) return;
+
+const { data: profile, error } = await velmoraDb
+.from('profiles')
+.select('is_private')
+.eq('id', currentUser.id)
+.single();
+
+if (error || !profile) return;
+
+const heading = document.createElement('h2');
+heading.textContent = 'Account Privacy';
+box.appendChild(heading);
+
+const status = document.createElement('p');
+status.textContent = profile.is_private ? 'Your account is Private 🔒' : 'Your account is Public 🌍';
+box.appendChild(status);
+
+const button = document.createElement('button');
+button.textContent = profile.is_private ? 'Make Public' : 'Make Private';
+button.onclick = async function() {
+button.disabled = true;
+const { error } = await velmoraDb
+.from('profiles')
+.update({ is_private: !profile.is_private })
+.eq('id', currentUser.id);
+if (!error) loadAccountPrivacy();
+else button.disabled = false;
+};
+box.appendChild(button);
+}
+
+loadAccountPrivacy(); 
+    async function loadEditProfile() {
+const box = document.getElementById('editprofile');
+box.innerHTML = '';
+
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) return;
+
+const { data: profile, error } = await velmoraDb
+.from('profiles')
+.select('display_name, bio, avatar_url')
+.eq('id', currentUser.id)
+.single();
+
+if (error || !profile) return;
+
+const heading = document.createElement('h2');
+heading.textContent = 'Edit Profile';
+box.appendChild(heading);
+
+if (profile.avatar_url) {
+const photo = document.createElement('img');
+photo.src = profile.avatar_url;
+photo.alt = 'Profile photo';
+photo.style.width = '90px';
+photo.style.height = '90px';
+photo.style.objectFit = 'cover';
+photo.style.borderRadius = '50%';
+box.appendChild(photo);
+}
+
+const nameInput = document.createElement('input');
+nameInput.placeholder = 'Your name';
+nameInput.maxLength = 50;
+nameInput.value = profile.display_name || '';
+box.appendChild(document.createElement('p')).appendChild(nameInput);
+
+const bioInput = document.createElement('input');
+bioInput.placeholder = 'Write your bio';
+bioInput.maxLength = 150;
+bioInput.value = profile.bio || '';
+box.appendChild(document.createElement('p')).appendChild(bioInput);
+
+const photoInput = document.createElement('input');
+photoInput.type = 'file';
+photoInput.accept = 'image/*';
+box.appendChild(document.createElement('p')).appendChild(photoInput);
+
+const message = document.createElement('p');
+box.appendChild(message);
+
+const button = document.createElement('button');
+button.textContent = 'Save Profile';
+button.onclick = async function() {
+button.disabled = true;
+message.textContent = 'Saving...';
+
+let avatarUrl = profile.avatar_url;
+const file = photoInput.files[0];
+
+if (file) {
+const extension = file.name.split('.').pop().toLowerCase();
+const path = currentUser.id + '/profile-' + Date.now() + '.' + extension;
+const { error: uploadError } = await velmoraDb.storage
+.from('post-images')
+.upload(path, file, { contentType: file.type });
+
+if (uploadError) {
+message.textContent = uploadError.message;
+button.disabled = false;
+return;
+}
+
+const { data: publicData } = velmoraDb.storage
+.from('post-images')
+.getPublicUrl(path);
+avatarUrl = publicData.publicUrl;
+}
+
+const { error: saveError } = await velmoraDb
+.from('profiles')
+.update({
+display_name: nameInput.value.trim(),
+bio: bioInput.value.trim(),
+avatar_url: avatarUrl
+})
+.eq('id', currentUser.id);
+
+if (saveError) {
+message.textContent = saveError.message;
+button.disabled = false;
+return;
+}
+
+message.textContent = 'Profile saved ✅';
+setTimeout(loadEditProfile, 800);
+};
+box.appendChild(button);
+}
+
+loadEditProfile();
+  async function loadSavedPosts() {
+const box = document.getElementById('savedposts');
+box.innerHTML = '';
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) return;
+const heading = document.createElement('h2');
+heading.textContent = 'Saved Posts';
+box.appendChild(heading);
+const { data, error } = await velmoraDb
+.from('saved_posts')
+.select('created_at, posts!saved_posts_post_id_fkey(id, caption, image_url, profiles!posts_user_id_fkey(username))')
+.eq('user_id', currentUser.id)
+.order('created_at', { ascending: false });
+if (error) {
+const message = document.createElement('p');
+message.textContent = 'Saved posts could not load.';
+box.appendChild(message);
+return;
+}
+if (!data || data.length === 0) {
+const message = document.createElement('p');
+message.textContent = 'No saved posts yet.';
+box.appendChild(message);
+return;
+}
+data.forEach(function(saved) {
+const post = saved.posts;
+if (!post) return;
+const item = document.createElement('div');
+const username = post.profiles ? post.profiles.username : 'velmora';
+const name = document.createElement('p');
+name.textContent = '@' + username;
+item.appendChild(name);
+if (post.image_url) {
+const photo = document.createElement('img');
+photo.src = post.image_url;
+photo.style.width = '100%';
+photo.style.maxWidth = '400px';
+photo.style.borderRadius = '16px';
+item.appendChild(photo);
+}
+const caption = document.createElement('p');
+caption.textContent = post.caption;
+item.appendChild(caption);
+box.appendChild(item);
+});
+}
+loadSavedPosts();  
+   async function openChat(otherUser) {
+const box = document.getElementById('chatview');
+box.innerHTML = '';
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) {
+box.textContent = 'Please log in first.';
+return;
+}
+const closeButton = document.createElement('button');
+closeButton.textContent = '✕ Close Chat';
+closeButton.onclick = function() {
+box.innerHTML = '';
+};
+box.appendChild(closeButton);
+const heading = document.createElement('h2');
+heading.textContent = '💬 @' + otherUser.username;
+box.appendChild(heading);
+const list = document.createElement('div');
+box.appendChild(list);
+async function loadChat() {
+list.innerHTML = 'Loading messages...';
+const { data, error } = await velmoraDb
+.from('messages')
+.select('id, sender_id, receiver_id, body, created_at')
+.or('and(sender_id.eq.' + currentUser.id + ',receiver_id.eq.' + otherUser.id + '),and(sender_id.eq.' + otherUser.id + ',receiver_id.eq.' + currentUser.id + ')')
+.order('created_at', { ascending: true });
+if (error) {
+list.textContent = 'Messages could not load.';
+return;
+}
+list.innerHTML = '';
+if (!data || data.length === 0) {
+list.textContent = 'No messages yet. Say hello 👋';
+return;
+}
+data.forEach(function(message) {
+const item = document.createElement('p');
+item.textContent = (message.sender_id === currentUser.id ? 'You: ' : '@' + otherUser.username + ': ') + message.body;
+list.appendChild(item);
+});
+}
+const input = document.createElement('input');
+input.placeholder = 'Message...';
+input.maxLength = 2000;
+box.appendChild(input);
+const sendButton = document.createElement('button');
+sendButton.textContent = 'Send';
+sendButton.onclick = async function() {
+const body = input.value.trim();
+if (!body) return;
+sendButton.disabled = true;
+const { error } = await velmoraDb
+.from('messages')
+.insert({ sender_id: currentUser.id, receiver_id: otherUser.id, body: body });
+sendButton.disabled = false;
+if (error) {
+alert(error.message);
+return;
+}
+input.value = '';
+await loadChat();
+};
+box.appendChild(sendButton);
+await loadChat();
+}
+   async function loadChatList() {
+const box = document.getElementById('chatlist');
+box.innerHTML = '';
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) return;
+const heading = document.createElement('h2');
+heading.textContent = 'Messages';
+box.appendChild(heading);
+const { data, error } = await velmoraDb
+.from('messages')
+.select('sender_id, receiver_id, body, created_at')
+.or('sender_id.eq.' + currentUser.id + ',receiver_id.eq.' + currentUser.id)
+.order('created_at', { ascending: false })
+.limit(100);
+if (error) {
+const message = document.createElement('p');
+message.textContent = 'Messages could not load.';
+box.appendChild(message);
+return;
+}
+if (!data || data.length === 0) {
+const message = document.createElement('p');
+message.textContent = 'No chats yet.';
+box.appendChild(message);
+return;
+}
+const seen = {};
+const otherIds = [];
+data.forEach(function(item) {
+const otherId = item.sender_id === currentUser.id ? item.receiver_id : item.sender_id;
+if (!seen[otherId]) {
+seen[otherId] = item.body;
+otherIds.push(otherId);
+}
+});
+const { data: profiles } = await velmoraDb
+.from('profiles')
+.select('id, username, display_name, avatar_url, is_private')
+.in('id', otherIds);
+if (!profiles) return;
+profiles.forEach(function(profile) {
+const button = document.createElement('button');
+button.textContent = '💬 @' + profile.username + ' — ' + seen[profile.id];
+button.onclick = function() {
+openChat(profile);
+};
+box.appendChild(button);
+});
+}
+loadChatList();
+   async function loadRealNotifications() {
+const box = document.getElementById('realnotifications');
+box.innerHTML = '';
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData.user;
+if (!currentUser) return;
+const heading = document.createElement('h2');
+heading.textContent = 'Notifications';
+box.appendChild(heading);
+const items = [];
+const { data: myPosts } = await velmoraDb
+.from('posts')
+.select('id')
+.eq('user_id', currentUser.id);
+const postIds = (myPosts || []).map(function(post) { return post.id; });
+if (postIds.length) {
+const { data: likes } = await velmoraDb
+.from('post_likes')
+.select('user_id, created_at, profiles!post_likes_user_id_fkey(username)')
+.in('post_id', postIds)
+.neq('user_id', currentUser.id)
+.order('created_at', { ascending: false })
+.limit(20);
+(likes || []).forEach(function(like) {
+items.push({ time: like.created_at, text: '❤️ @' + (like.profiles ? like.profiles.username : 'velmora') + ' liked your post' });
+});
+const { data: comments } = await velmoraDb
+.from('post_comments')
+.select('user_id, body, created_at, profiles!post_comments_user_id_fkey(username)')
+.in('post_id', postIds)
+.neq('user_id', currentUser.id)
+.order('created_at', { ascending: false })
+.limit(20);
+(comments || []).forEach(function(comment) {
+items.push({ time: comment.created_at, text: '💬 @' + (comment.profiles ? comment.profiles.username : 'velmora') + ' commented: ' + comment.body });
+});
+}
+const { data: follows } = await velmoraDb
+.from('follows')
+.select('follower_id, status, created_at, profiles!follows_follower_id_fkey(username)')
+.eq('following_id', currentUser.id)
+.order('created_at', { ascending: false })
+.limit(20);
+(follows || []).forEach(function(follow) {
+items.push({ time: follow.created_at, text: '👤 @' + (follow.profiles ? follow.profiles.username : 'velmora') + (follow.status === 'accepted' ? ' started following you' : ' requested to follow you') });
+});
+const { data: messages } = await velmoraDb
+.from('messages')
+.select('sender_id, body, created_at, profiles!messages_sender_id_fkey(username)')
+.eq('receiver_id', currentUser.id)
+.order('created_at', { ascending: false })
+.limit(20);
+(messages || []).forEach(function(message) {
+items.push({ time: message.created_at, text: '💬 @' + (message.profiles ? message.profiles.username : 'velmora') + ' sent you a message: ' + message.body });
+});
+items.sort(function(a, b) { return new Date(b.time) - new Date(a.time); });
+if (!items.length) {
+const message = document.createElement('p');
+message.textContent = 'No notifications yet.';
+box.appendChild(message);
+return;
+}
+items.slice(0, 30).forEach(function(item) {
+const row = document.createElement('p');
+row.textContent = item.text;
+box.appendChild(row);
+});
+}
+loadRealNotifications();
+   async function showFollowList(profile, type) {
+const box = document.getElementById('followlist');
+box.innerHTML = '';
+const closeButton = document.createElement('button');
+closeButton.textContent = '✕ Close';
+closeButton.onclick = function() { box.innerHTML = ''; };
+box.appendChild(closeButton);
+const heading = document.createElement('h2');
+heading.textContent = type === 'followers' ? 'Followers' : 'Following';
+box.appendChild(heading);
+const idColumn = type === 'followers' ? 'follower_id' : 'following_id';
+const matchColumn = type === 'followers' ? 'following_id' : 'follower_id';
+const { data: rows, error } = await velmoraDb
+.from('follows')
+.select(idColumn)
+.eq(matchColumn, profile.id)
+.eq('status', 'accepted')
+.order('created_at', { ascending: false });
+if (error) {
+const message = document.createElement('p');
+message.textContent = 'List could not load.';
+box.appendChild(message);
+return;
+}
+if (!rows || !rows.length) {
+const message = document.createElement('p');
+message.textContent = type === 'followers' ? 'No followers yet.' : 'Not following anyone yet.';
+box.appendChild(message);
+return;
+}
+const ids = rows.map(function(row) { return row[idColumn]; });
+const { data: profiles } = await velmoraDb
+.from('profiles')
+.select('id, username, display_name, avatar_url, is_private')
+.in('id', ids);
+(profiles || []).forEach(function(user) {
+const button = document.createElement('button');
+button.textContent = '@' + user.username + (user.display_name ? ' ' + user.display_name : '') + (user.is_private ? ' 🔒' : '');
+button.onclick = function() { openProfile(user); };
+box.appendChild(button);
+});
+} 
+   async function loadSuggestedUsers() {
+const box = document.getElementById('suggestedusers');
+box.textContent = '';
+const { data: authData } = await velmoraDb.auth.getUser();
+const currentUser = authData ? authData.user : null;
+if (!currentUser) return;
+const heading = document.createElement('h2');
+heading.textContent = 'Suggested Users';
+box.appendChild(heading);
+const { data: following } = await velmoraDb
+.from('follows')
+.select('following_id')
+.eq('follower_id', currentUser.id);
+const followingIds = (following || []).map(function(row) { return row.following_id; });
+const { data: users, error } = await velmoraDb
+.from('profiles')
+.select('id, username, display_name, avatar_url, is_private')
+.neq('id', currentUser.id)
+.order('created_at', { ascending: false })
+.limit(20);
+if (error) {
+const message = document.createElement('p');
+message.textContent = 'Suggested users could not load.';
+box.appendChild(message);
+return;
+}
+const suggested = (users || []).filter(function(user) { return !followingIds.includes(user.id); }).slice(0, 10);
+if (!suggested.length) {
+const message = document.createElement('p');
+message.textContent = 'No suggestions yet.';
+box.appendChild(message);
+return;
+}
+suggested.forEach(function(user) {
+const button = document.createElement('button');
+button.textContent = '@' + user.username + (user.display_name ? ' ' + user.display_name : '') + (user.is_private ? ' 🔒' : '');
+button.onclick = function() { openProfile(user); };
+box.appendChild(button);
+});
+}
+loadSuggestedUsers(); 
 </script>
 </body>
 </html>
