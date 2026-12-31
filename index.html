@@ -33,6 +33,8 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
 <p><input id="loginpassword" type="password" placeholder="Password"></p>
 <p id="loginresult"></p>
 <button onclick="loginAccount()">Login</button>
+ <p><button onclick="logoutAccount()">Log Out</button></p>
+<p id="logoutresult"></p> 
   <h2>Messages</h2>
 <div id="chat"><p><b>rahul:</b> Hi Aniket 👋</p></div>
 <input id="msg" placeholder="Message...">
@@ -57,9 +59,13 @@ button { background:#d4af37; border:none; padding:12px 24px; border-radius:20px;
 <button onclick="this.textContent='🚀 Reach On'">Turn On Reach</button>
 <h2>Create Post</h2>
 <input id="caption" placeholder="Write a caption">
+  <p><input id="postphoto" type="file" accept="image/*" onchange="previewPostPhoto()"></p>
+<p><img id="photopreview" style="display:none;width:100%;max-width:400px;border-radius:16px"></p>
   <button onclick="createPost()">Share Post</button>
 <p id="postresult"></p>
 <div id="mypost"></div>
+  <h2>Feed</h2>
+<div id="feed">Loading posts...</div>
 <h2>Explore</h2>
 <p>📸 Photos &nbsp; 🎬 Reels &nbsp; 🎵 Music</p>
 <p>🏔️ Travel &nbsp; 💻 Coding &nbsp; 🏏 Cricket</p>
@@ -396,8 +402,9 @@ result.textContent = 'Welcome back, @' + username + ' 👑';
    async function createPost() {
 const result = document.getElementById('postresult');
 const caption = document.getElementById('caption').value.trim();
-if (!caption) {
-result.innerText = 'Write a caption first.';
+const file = document.getElementById('postphoto').files[0];
+if (!caption && !file) {
+result.innerText = 'Write a caption or choose a photo first.';
 return;
 }
 result.innerText = 'Sharing your post...';
@@ -406,7 +413,20 @@ if (!user) {
 result.innerText = 'Please log in first.';
 return;
 }
-const { error } = await velmoraDb.from('posts').insert({ user_id: user.id, caption: caption });
+let imageUrl = null;
+if (file) {
+result.innerText = 'Uploading photo...';
+const extension = file.name.split('.').pop().toLowerCase();
+const path = user.id + '/' + Date.now() + '.' + extension;
+const { error: uploadError } = await velmoraDb.storage.from('post-images').upload(path, file, { contentType: file.type });
+if (uploadError) {
+result.innerText = uploadError.message;
+return;
+}
+const { data: publicData } = velmoraDb.storage.from('post-images').getPublicUrl(path);
+imageUrl = publicData.publicUrl;
+}
+const { error } = await velmoraDb.from('posts').insert({ user_id: user.id, caption: caption, image_url: imageUrl });
 if (error) {
 result.innerText = error.message;
 return;
@@ -414,6 +434,143 @@ return;
 result.innerText = 'Post shared ✅';
 document.getElementById('mypost').innerText = '@' + (user.user_metadata.username || 'you') + ' ' + caption;
 document.getElementById('caption').value = '';
+document.getElementById('postphoto').value = '';
+document.getElementById('photopreview').style.display = 'none';
+loadFeed();
+}
+ async function loadFeed() {
+const feed = document.getElementById('feed');
+ const { data: userData } = await velmoraDb.auth.getUser();
+const currentUser = userData.user;  
+const { data, error } = await velmoraDb
+.from('posts')
+.select('id, caption, image_url, created_at, profiles!posts_user_id_fkey(username), post_likes!post_likes_post_id_fkey(user_id), post_comments!post_comments_post_id_fkey(id, body, created_at, profiles!post_comments_user_id_fkey(username))')
+.order('created_at', { ascending: false })
+.limit(20);
+if (error) {
+feed.textContent = 'Posts could not load.';
+return;
+}
+if (!data || data.length === 0) {
+feed.textContent = 'No posts yet.';
+return;
+}
+feed.textContent = '';
+data.forEach(function(post) {
+const item = document.createElement('div');
+const username = post.profiles ? post.profiles.username : 'velmora';
+const heading = document.createElement('p');
+heading.textContent = '@' + username;
+item.appendChild(heading);
+if (post.image_url) {
+const photo = document.createElement('img');
+photo.src = post.image_url;
+photo.alt = 'Velmora post photo';
+photo.style.width = '100%';
+photo.style.maxWidth = '400px';
+photo.style.borderRadius = '16px';
+photo.style.display = 'block';
+photo.style.margin = '0 auto 12px';
+item.appendChild(photo);
+}
+const caption = document.createElement('p');
+caption.textContent = post.caption;
+item.appendChild(caption);
+  const likes = post.post_likes || [];
+const liked = currentUser && likes.some(function(like) {
+return like.user_id === currentUser.id;
+});
+const likeButton = document.createElement('button');
+likeButton.textContent = (liked ? '❤️ Liked ' : '🤍 Like ') + likes.length;
+likeButton.onclick = async function() {
+if (!currentUser) {
+alert('Please log in first.');
+return;
+}
+likeButton.disabled = true;
+let result;
+if (liked) {
+result = await velmoraDb
+.from('post_likes')
+.delete()
+.eq('post_id', post.id)
+.eq('user_id', currentUser.id);
+} else {
+result = await velmoraDb
+.from('post_likes')
+.insert({ post_id: post.id, user_id: currentUser.id });
+}
+if (result.error) {
+alert(result.error.message);
+likeButton.disabled = false;
+return;
+}
+await loadFeed();
+};
+item.appendChild(likeButton);
+ const comments = (post.post_comments || []).slice().sort(function(a, b) {
+return new Date(a.created_at) - new Date(b.created_at);
+});
+comments.forEach(function(comment) {
+const commentText = document.createElement('p');
+const commentName = comment.profiles && comment.profiles.username ? comment.profiles.username : 'velmora';
+commentText.textContent = '@' + commentName + ' ' + comment.body;
+item.appendChild(commentText);
+});
+const commentInput = document.createElement('input');
+commentInput.placeholder = 'Add a comment';
+commentInput.maxLength = 1000;
+item.appendChild(commentInput);
+const commentButton = document.createElement('button');
+commentButton.textContent = 'Post Comment';
+commentButton.onclick = async function() {
+if (!currentUser) {
+alert('Please log in first.');
+return;
+}
+const body = commentInput.value.trim();
+if (!body) {
+alert('Write a comment first.');
+return;
+}
+commentButton.disabled = true;
+const result = await velmoraDb
+.from('post_comments')
+.insert({ post_id: post.id, user_id: currentUser.id, body: body });
+if (result.error) {
+alert(result.error.message);
+commentButton.disabled = false;
+return;
+}
+await loadFeed();
+};
+item.appendChild(commentButton); 
+feed.appendChild(item);
+});
+}
+loadFeed(); 
+    function previewPostPhoto() {
+const file = document.getElementById('postphoto').files[0];
+const preview = document.getElementById('photopreview');
+if (!file) {
+preview.style.display = 'none';
+return;
+}
+preview.src = URL.createObjectURL(file);
+preview.style.display = 'block';
+}
+   async function logoutAccount() {
+const resultBox = document.getElementById('logoutresult');
+resultBox.textContent = 'Logging out...';
+const { error } = await velmoraDb.auth.signOut();
+if (error) {
+resultBox.textContent = error.message;
+return;
+}
+document.getElementById('loginpassword').value = '';
+document.getElementById('loginresult').textContent = '';
+resultBox.textContent = 'Logged out ✅';
+await loadFeed();
 } 
 </script>
 </body>
