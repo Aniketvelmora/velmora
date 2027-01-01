@@ -343,6 +343,56 @@ var y=document.querySelector('#storyrow .story');
 if(y){y.style.cursor='pointer';y.onclick=function(){document.querySelector('.topbtn').click();};}
 },700);
 </script>
+  <script>
+setInterval(function(){
+ var v=document.getElementById('realcamera');
+ if(!v)return;
+ var box=v.parentElement;
+ box.style.width='calc(100% - 16px)';
+ box.style.height='46dvh';
+ box.style.margin='8px auto';
+ box.style.overflow='hidden';
+ v.style.width='100%';
+ v.style.height='100%';
+ v.style.objectFit='cover';
+ v.style.display='block';
+  box.style.width='100%';
+box.style.height='calc(100dvh - 86px)';
+box.style.margin='0';
+box.style.border='none';
+box.style.borderRadius='0';
+box.style.position='relative';
+var controls=box.nextElementSibling;
+if(controls){
+ controls.style.position='relative';
+ controls.style.zIndex='5';
+ controls.style.marginTop='-118px';
+}
+if(!document.getElementById('cameratools')){
+ var tools=document.createElement('div');
+ tools.id='cameratools';
+ tools.innerHTML='<div>Create <b>Aa</b></div><div>Boomerang <b>∞</b></div><div>Layout <b>▦</b></div><div>Effects <b>✦</b></div><div><b>⌄</b></div>';
+ tools.style.cssText='position:absolute;right:18px;top:16%;z-index:6;color:white;text-align:right;font-size:15px;line-height:44px;text-shadow:0 1px 5px black;pointer-events:none';
+ box.appendChild(tools);
+}
+  var head=box.previousElementSibling;
+if(head&&head.textContent.includes('New instant')){
+ window.velmoraCameraClose=head.children[0];
+ head.style.display='none';
+ box.style.height='calc(100dvh - 20px)';
+}
+if(!document.getElementById('cameratop')){
+ var top=document.createElement('div');
+ top.id='cameratop';
+ top.innerHTML='<span id="cameraclose2">✕</span><span>⚡</span><span>⚙</span>';
+ top.style.cssText='position:absolute;top:0;left:0;right:0;z-index:7;display:flex;justify-content:space-between;padding:22px;color:white;font-size:30px;text-shadow:0 1px 5px black';
+ box.appendChild(top);
+ document.getElementById('cameraclose2').onclick=function(){
+  if(window.velmoraCameraClose)window.velmoraCameraClose.click();
+ };
+}
+},500);
+</script>
 <div style="margin:24px;padding-bottom:90px">
   
   <div style="width:90px;height:90px;border:3px solid #d4af37;border-radius:50%;line-height:90px;margin:auto;font-size:32px">A</div>
